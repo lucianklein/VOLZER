@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VOLZER</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+/* Estilos base */
+body{margin:0;padding:0;font-family:'Poppins',sans-serif;background:#000;color:#ccc;height:100vh;display:flex;flex-direction:column;}
+.barra{position:fixed;left:0;width:100%;background-color:#000;z-index:100;transition:0.3s;}
+
+/* HEADER principal - AJUSTADO */
+header{
+    top:0;border-bottom:1px solid #222;
+    padding:15px 20px;
+    display:flex;
+    justify-content:flex-start; /* Alinha o menu e o nome à esquerda */
+    align-items:center;
+    transition:0.3s;
+}
+
+/* Ícone de Menu no Header (À ESQUERDA) */
+.menu-icon {
+    font-size: 28px;
+    color: #ff4da6;
+    cursor: pointer;
+    margin-right: 25px; /* Mais espaço entre o ícone e o nome */
+    display: block; 
+}
+
+/* VOLZER: Alinhado no centro-direita (empurrado pelo margin-left: auto) */
+.gradient-text{
+    font-size:26px;font-weight:bold;letter-spacing:4px;
+    background:linear-gradient(90deg,#a100ff,#ff0080,#ff4da6);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    text-shadow:0 0 12px rgba(255,0,128,0.8);
+    text-align: right;
+    
+    /* NOVO: Empurra o nome para o centro-direita */
+    margin-left: auto; 
+    margin-right: 30px; /* Garante que fique totalmente na direita do espaço restante */
+}
+
+/* Estilos da tela principal (Lista de Conversas) - O restante permanece */
+main{flex:1;margin-top:70px;display:flex;flex-direction:column;align-items:center;overflow-y:auto;width:100%;box-sizing:border-box;transition:0.3s;}
+.conversas{width:100%;padding:0;margin-top:0;}
+.conversa{
+    display:flex;align-items:center;padding:12px 20px;
+    cursor:pointer;transition:background-color 0.2s;
+    border-bottom: 1px solid #1a1a1a;
+}
+.conversa:hover{background-color: #0a0a0a;}
+.conversa .avatar{
+    width:50px;height:50px;border-radius:50%;
+    background: linear-gradient(45deg, #a100ff, #ff0080);
+    margin-right:15px;
+    flex-shrink: 0;
+}
+.conversa .conteudo{display:flex;flex-direction:column;flex-grow: 1;}
+.conversa .conteudo .nome{font-weight:bold;color:#fff;font-size: 17px;}
+.conversa .conteudo .mensagem{
+    font-size:14px;color:#888;
+    white-space: nowrap;overflow: hidden;text-overflow: ellipsis;
+}
+.conversa .info-direita{display: flex;flex-direction: column;align-items: flex-end;}
+.conversa .info-direita .hora{font-size: 12px;color: #ff4da6;margin-bottom: 4px;}
+.conversa .info-direita .nao-lidas{
+    background-color: #ff0080;
+    color: #fff;font-size: 12px;font-weight: bold;border-radius: 50%;
+    width: 20px;height: 20px;display: flex;align-items: center;justify-content: center;
+}
+
+/* Ícone de Ação Flutuante (FAB) */
+.fab{
+    position: fixed;right: 20px;bottom: 20px;
+    width: 56px;height: 56px;border-radius: 50%;
+    background-color: #ff4da6; 
+    color: #fff;display: flex;align-items: center;justify-content: center;
+    font-size: 28px;box-shadow: 0 4px 10px rgba(255,77,166,0.6);
+    cursor: pointer;transition: background-color 0.3s, transform 0.2s;
+}
+.fab:hover{background-color: #ff0080;transform: scale(1.05);}
+
+/* CHAT STYLES */
+.chat-fullscreen{
+    position:fixed;top:0;left:0;width:100%;height:100%;
+    background:#000;display:flex;flex-direction:column;z-index:200;
+    animation:fadeIn 0.3s;
+}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+
+/* HEADER DO CHAT */
+.chat-header{
+    position: relative; 
+    display:flex;align-items:center;padding:5px 10px;
+    background:#0a0a0a;border-bottom:1px solid #222;
+}
+.chat-header .voltar{font-size:28px;color:#ff4da6;cursor:pointer;margin-right:5px;}
+.chat-header .avatar{width:40px;height:40px;border-radius:50%;background:#444;}
+.chat-header .chat-info{display:flex;flex-direction:column;margin-left:10px;flex-grow:1;}
+.chat-header .chat-info .nome{color:#fff;font-weight:bold;font-size:16px;}
+.chat-header .chat-info .status{font-size:11px;color:#888;}
+.chat-header .icons-right .material-icons{color:#fff;font-size:24px;margin-left:20px;cursor:pointer;}
+
+/* Menu Dropdown */
+.dropdown-chat {
+    position: absolute;top: 50px; right: 5px;
+    background-color: #222;border-radius: 4px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+    z-index: 200;width: 190px;display: none; 
+}
+.dropdown-chat.ativo {display: block;}
+.dropdown-chat ul {list-style: none;padding: 0;margin: 0;}
+.dropdown-chat ul li {
+    padding: 10px 15px;color: #fff;font-size: 14px;
+    cursor: pointer;transition: background-color 0.2s;
+    display: flex;align-items: center;
+}
+.dropdown-chat ul li:hover {background-color: #333;}
+.dropdown-chat ul li .material-icons {font-size: 18px;margin-right: 10px;color: #ff4da6;}
+
+/* Mensagens */
+.chat-messages{
+    flex:1;overflow-y:auto;padding:10px 15px;
+    display:flex;flex-direction:column;gap:5px;
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M5 0 L10 5 L5 10 L0 5 Z" fill="%23111" opacity="0.3"/></pattern></defs><rect width="100" height="100" fill="url(%23p)"/></svg>');
+    background-color: #111;
+}
+.msg{
+    max-width:85%;padding:6px 9px 8px 9px;border-radius:8px;
+    font-size:15px;line-height:1.3;word-wrap:break-word;
+    box-shadow: 0 1px 0.5px rgba(0,0,0,0.1);position: relative;margin-bottom: 2px;
+}
+.msg-recebida{background:#202c33;color:#e9edef;align-self:flex-start;border-top-left-radius: 0;}
+.msg-enviada{background:linear-gradient(135deg,#a100ff,#ff0080);color:#fff;align-self:flex-end;border-top-right-radius: 0;}
+.msg-hora{font-size: 10px;margin-left: 10px;color: #888;align-self: flex-end;display: inline-block;text-align: right;}
+.msg-enviada .msg-hora{color: rgba(255,255,255,0.7);}
+
+/* Estilos para a imagem na mensagem */
+.msg-image-container {
+    position: relative;
+    max-width: 250px; 
+    height: auto; 
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 5px; 
+}
+.msg-image-container img {
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+    display: block;
+    cursor: pointer; 
+    border-radius: 8px;
+}
+
+.chat-input{display:flex;padding:5px 10px;background:#0a0a0a;align-items:flex-end;}
+.chat-input .input-container{flex:1;display:flex;align-items:center;background:#222;border-radius:20px;padding: 8px 10px;margin-right: 8px;}
+.chat-input input{flex:1;padding:0;border:none;outline:none;background:transparent;color:#fff;font-size: 16px;resize: none;}
+.chat-input .icon-input{font-size:24px;color:#888;cursor:pointer;margin: 0 5px;}
+#fileInput {display: none;}
+.chat-input .send-btn{
+    background:#ff4da6;border:none;color:#fff;
+    width: 48px;height: 48px;border-radius:50%;cursor:pointer;font-size:24px;
+    display:flex;align-items:center;justify-content:center;transition: background-color 0.3s;
+}
+.chat-input .send-btn:hover{background:#ff0080;}
+
+/* Separador de Data */
+.date-separator {align-self: center;margin: 10px 0;}
+.date-separator span {
+    background-color: #202c33; 
+    color: #e9edef;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: bold;
+    text-transform: uppercase;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.4);
+}
+
+/* Estilos de Bloqueio */
+.block-footer {
+    position: fixed;bottom: 0;left: 0;width: 100%;background: #0a0a0a;
+    display: flex;justify-content: space-around;padding: 10px 0;z-index: 250;
+    border-top: 1px solid #222;
+}
+.block-footer button {
+    background: none;border: none;color: #ff4da6;font-size: 16px;
+    padding: 10px 20px;cursor: pointer;transition: background-color 0.2s;
+    border-radius: 4px;font-weight: bold;
+}
+.block-footer button:hover {background-color: #1a1a1a;}
+.block-message-overlay {
+    background-color: #222;color: #fff;text-align: center;padding: 10px;
+    font-size: 14px;border-radius: 8px;margin: 10px 15px;cursor: pointer; 
+}
+
+/* Estilos do Modal de Alerta Customizado */
+.custom-alert-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.7);display: none; align-items: center; justify-content: center;
+    z-index: 300;
+}
+.custom-alert {
+    background: linear-gradient(135deg, #a100ff, #ff0080); 
+    color: #fff;padding: 20px; border-radius: 10px;width: 80%; max-width: 350px;
+    text-align: center;box-shadow: 0 5px 20px rgba(0, 0, 0, 0.6); 
+    transform: scale(0.9);opacity: 0;transition: all 0.2s ease-out;
+}
+.custom-alert.show {display: flex; transform: scale(1);opacity: 1;}
+.custom-alert-content {display: flex;flex-direction: column;width: 100%;}
+.custom-alert-content .material-icons {
+    font-size: 40px; color: #fff; margin-bottom: 10px;text-shadow: 0 0 5px rgba(0,0,0,0.5); 
+}
+.custom-alert-content h4 {margin: 5px 0 15px; font-size: 18px; color: #fff;}
+.custom-alert-content p {margin-bottom: 20px; font-size: 14px; color: #eee;}
+.custom-alert-content button {
+    background: #000; color: #ff4da6; border: none;padding: 10px; border-radius: 5px;
+    font-size: 16px; font-weight: bold; cursor: pointer;transition: background 0.2s, color 0.2s;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+}
+.custom-alert-content button:hover {background: #1a1a1a; color: #ff0080;}
+
+/* Modal de Imagem em Tela Cheia */
+#imageModal {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.95);display: none;align-items: center; justify-content: center;
+    z-index: 400;transition: opacity 0.3s;opacity: 0;
+}
+#imageModal.visible {opacity: 1;display: flex;}
+#imageModal img {max-width: 90%;max-height: 90%;object-fit: contain;transition: transform 0.3s;}
+#imageModal .close-btn {
+    position: absolute;top: 20px; right: 20px;color: #fff;
+    font-size: 36px;cursor: pointer;z-index: 410;text-shadow: 0 0 5px rgba(0, 0, 0, 0.9);
+}
+
+/* Menu Lateral (Side Menu / Drawer) - LADO ESQUERDO E MAIS ESTREITO */
+#sideMenu {
+    position: fixed;
+    top: 0;
+    left: 0; /* Alinhado à esquerda */
+    width: 75%;
+    max-width: 250px; /* Largura Reduzida */
+    height: 100%;background-color: #0a0a0a;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.5); /* Sombra para a direita */
+    transform: translateX(-100%); /* Escondido à esquerda */
+    transition: transform 0.3s ease-out;z-index: 500;
+    display: flex;flex-direction: column;
+}
+#sideMenu.open {transform: translateX(0);} /* Aberto */
+#menuOverlay {
+    position: fixed;top: 0;left: 0;width: 100%;height: 100%;
+    background: rgba(0, 0, 0, 0.5);display: none;z-index: 499;
+}
+#menuOverlay.visible {display: block;}
+
+.menu-header {
+    padding: 20px;background: linear-gradient(90deg, #a100ff, #ff0080);
+    color: #fff;display: flex;flex-direction: column;align-items: flex-start;
+    border-bottom: 2px solid #000;
+}
+
+.menu-header .menu-avatar {
+    width: 70px;height: 70px;border-radius: 50%;background-color: #fff;
+    border: 3px solid #fff;margin-bottom: 10px;
+    background-size: cover; background-position: center;
+}
+
+.menu-header .user-name {font-size: 18px;font-weight: bold;}
+.menu-header .user-status {font-size: 14px;color: #eee;}
+
+.menu-list {list-style: none;padding: 0;margin: 0;flex-grow: 1;}
+
+.menu-list li {
+    padding: 15px 20px;border-bottom: 1px solid #1a1a1a;cursor: pointer;
+    transition: background-color 0.2s;display: flex;align-items: center;
+}
+
+.menu-list li:hover {background-color: #1a1a1a;}
+.menu-list li .material-icons {margin-right: 15px;color: #ff4da6;font-size: 24px;}
+.menu-list .delete-option .material-icons {color: #ff4d4d;}
+
+/* Modal de Perfil */
+.profile-modal {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.9); display: none; align-items: center; justify-content: center;
+    z-index: 550;
+}
+.profile-card {
+    background-color: #111; padding: 25px; border-radius: 10px;
+    width: 85%; max-width: 400px; text-align: center;
+}
+.profile-card h3 {color: #fff; margin-top: 0;}
+.profile-photo-container {
+    position: relative; width: 100px; height: 100px; border-radius: 50%;
+    margin: 0 auto 20px; background: linear-gradient(45deg, #a100ff, #ff0080);
+    cursor: pointer;
+    background-size: cover; background-position: center;
+}
+.profile-photo-container .change-icon {
+    position: absolute; bottom: 0; right: 0;
+    background-color: #ff4da6; color: #fff; border-radius: 50%;
+    padding: 5px; font-size: 20px;
+    border: 2px solid #111;
+}
+.profile-card input[type="text"] {
+    width: 90%; padding: 10px; margin-bottom: 15px; border: 1px solid #333;
+    border-radius: 5px; background-color: #222; color: #fff; font-size: 16px;
+}
+.profile-actions button {
+    background: #ff4da6; color: #fff; border: none; padding: 10px 20px;
+    margin: 5px; border-radius: 5px; cursor: pointer; font-size: 16px;
+    transition: background-color 0.2s;
+}
+.profile-actions button:hover {background-color: #ff0080;}
+
+/* Card de Ajuda */
+#helpCard {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.9); display: none; align-items: center; justify-content: center;
+    z-index: 550;
+}
+.help-content {
+    background-color: #111; padding: 25px; border-radius: 10px;
+    width: 85%; max-width: 400px; color: #fff;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+}
+.help-content h3 {
+    color: #ff4da6; margin-top: 0; border-bottom: 1px solid #222; padding-bottom: 10px;
+}
+.help-content p {
+    font-size: 14px; line-height: 1.5; color: #ccc;
+}
+.help-content .developer {
+    font-style: italic; margin-top: 15px; font-size: 13px; color: #888;
+}
+.help-content button {
+    margin-top: 20px; width: 100%; padding: 10px;
+    background-color: #ff4da6; color: #fff; border: none; border-radius: 5px;
+    cursor: pointer;
+}
+
+/* Lista de Bloqueados */
+.blocked-list-modal {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.9); display: none; align-items: center; justify-content: center;
+    z-index: 550;
+}
+.blocked-list-card {
+    background-color: #111; padding: 20px; border-radius: 10px;
+    width: 85%; max-width: 400px; color: #fff;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6); max-height: 80vh; overflow-y: auto;
+}
+.blocked-list-card h3 {
+    color: #ff4da6; margin-top: 0; border-bottom: 1px solid #222; padding-bottom: 10px;
+}
+#blockedUserList {
+    list-style: none; padding: 0; margin: 10px 0;
+}
+#blockedUserList li {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid #222;
+    font-size: 15px;
+}
+#blockedUserList li:last-child {border-bottom: none;}
+#blockedUserList button {
+    background: none; border: 1px solid #ff4d4d; color: #ff4d4d;
+    padding: 5px 10px; border-radius: 5px; cursor: pointer;
+    font-size: 13px;
+}
+.blocked-list-card .close-btn {
+    background: #ff4da6; color: #fff; border: none; padding: 10px; border-radius: 5px;
+    width: 100%; margin-top: 15px; cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<header class="barra">
+  <span class="material-icons menu-icon" onclick="toggleSideMenu()">menu</span>
+  <span class="gradient-text">VOLZER</span>
+</header>
+
+<main id="mainContent">
+  <div class="conversas" id="listaConversas">
+    <div class="conversa" onclick="abrirChat('Match Secreto', 'Olá! Fui conectado a você através do VOLZER.')">
+      <div class="avatar"></div>
+      <div class="conteudo">
+        <div class="nome">Match Secreto</div>
+        <div class="mensagem">Olá! Fui conectado a você através do VOLZER.</div>
+      </div>
+      <div class="info-direita">
+        <div class="hora">22:30</div>
+        <div class="nao-lidas">1</div>
+      </div>
+    </div>
+    <div class="conversa" onclick="abrirChat('VOLZER User #123', 'Resposta de VOLZER User: Legal! O VOLZER é ótimo para isso.')">
+      <div class="avatar"></div>
+      <div class="conteudo">
+        <div class="nome">VOLZER User #123</div>
+        <div class="mensagem">Resposta de VOLZER User: Legal! O VOLZER é ótimo para isso.</div>
+      </div>
+      <div class="info-direita">
+        <div class="hora">Ontem</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="fab" onclick="iniciarChatAleatorio()">
+  <span class="material-icons">search</span>
+</div>
+
+<div id="menuOverlay" onclick="toggleSideMenu()"></div>
+<div id="sideMenu">
+    <div class="menu-header">
+        <input type="file" id="profilePhotoInput" accept="image/*" style="display: none;">
+        <div class="menu-avatar" id="menuAvatar" onclick="openProfileModal()"></div>
+        <span class="user-name" id="menuUserName">Usuário VOLZER</span>
+        <span class="user-status">Status: Online</span>
+    </div>
+    <ul class="menu-list">
+        <li onclick="openProfileModal()">
+            <span class="material-icons">person</span>Perfil
+        </li>
+        <li onclick="openBlockedUsersModal()">
+            <span class="material-icons">block</span>Usuários Bloqueados
+        </li>
+        <li onclick="openHelpCard()">
+            <span class="material-icons">help_outline</span>Ajuda
+        </li>
+        <li class="delete-option" onclick="confirmDeleteAccount()">
+            <span class="material-icons">delete_forever</span>Apagar Conta
+        </li>
+        <li onclick="logout()">
+            <span class="material-icons">exit_to_app</span>Sair da Conta
+        </li>
+    </ul>
+</div>
+
+<div class="custom-alert-overlay" id="customAlertOverlay">
+    <div class="custom-alert">
+        <div class="custom-alert-content">
+            <span class="material-icons" id="alertIcon"></span>
+            <h4 id="alertTitle"></h4>
+            <p id="alertMessage"></p>
+            <button onclick="hideCustomAlert()">OK</button>
+        </div>
+    </div>
+</div>
+
+<div id="imageModal" onclick="closeImageModal()">
+    <span class="material-icons close-btn">close</span>
+    <img id="modalImage" src="" alt="Imagem em tela cheia">
+</div>
+
+<div id="profileModal" class="profile-modal" onclick="if(event.target.id === 'profileModal') closeProfileModal()">
+    <div class="profile-card">
+        <h3>Editar Perfil</h3>
+        <input type="file" id="newProfilePhotoInput" accept="image/*" style="display: none;">
+        <div class="profile-photo-container" id="profilePhotoContainer" onclick="document.getElementById('newProfilePhotoInput').click()">
+            <span class="material-icons change-icon">photo_camera</span>
+        </div>
+        <input type="text" id="profileNameInput" placeholder="Seu Nome">
+        <div class="profile-actions">
+            <button onclick="saveProfile()">Salvar</button>
+            <button onclick="closeProfileModal()" style="background: #333;">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<div id="helpCard" onclick="if(event.target.id === 'helpCard') closeHelpCard()">
+    <div class="help-content">
+        <h3>Sobre o VOLZER</h3>
+        <p>O VOLZER é um aplicativo de bate-papo aleatório que conecta você instantaneamente com novas pessoas ao redor do mundo de forma segura e anônima.</p>
+        <p>Nossa missão é facilitar novas conexões sociais em um ambiente divertido e descontraído, priorizando sempre a privacidade e o respeito entre os usuários.</p>
+        <div class="developer">
+            Desenvolvido por **Lucian Araujo**.
+        </div>
+        <button onclick="closeHelpCard()">Entendi</button>
+    </div>
+</div>
+
+<div id="blockedUsersModal" class="blocked-list-modal" onclick="if(event.target.id === 'blockedUsersModal') closeBlockedUsersModal()">
+    <div class="blocked-list-card">
+        <h3>Usuários Bloqueados</h3>
+        <ul id="blockedUserList">
+            </ul>
+        <div id="noBlockedUsers" style="text-align: center; color: #888; margin-top: 20px; display: none;">Nenhum usuário bloqueado.</div>
+        <button class="close-btn" onclick="closeBlockedUsersModal()">Fechar</button>
+    </div>
+</div>
+
+
+<script>
+// Cole os DOIS blocos de JavaScript (Parte 1 e Parte 2) da resposta anterior aqui. Eles não precisam ser alterados.
+// Variáveis do Chat
+let chatAberto = false; 
+let chatBloqueado = false; 
+let nomeChatAtual = ''; 
+
+// Variáveis do Perfil
+let userName = localStorage.getItem('userName') || 'Usuário VOLZER';
+let userPhoto = localStorage.getItem('userPhoto') || ''; // URL da imagem ou vazio
+
+let conversasAtivas = [
+    {nome: 'Match Secreto', ultimaMsg: 'Olá! Fui conectado a você através do VOLZER.', hora: '22:30', naoLidas: 1},
+    {nome: 'VOLZER User #123', ultimaMsg: 'Resposta de VOLZER User: Legal! O VOLZER é ótimo para isso.', hora: 'Ontem', naoLidas: 0}
+];
+
+/* FUNÇÕES DO MODAL DE IMAGEM EM TELA CHEIA (Lightbox) */
+function openImageModal(imageUrl) {
+    const modal = document.getElementById('imageModal');
+    const image = document.getElementById('modalImage');
+    
+    image.src = imageUrl;
+    modal.classList.add('visible');
+}
+
+function closeImageModal() {
+    const modal = document.getElementById('imageModal');
+    modal.classList.remove('visible');
+    setTimeout(() => {
+        modal.style.display = 'none';
+    }, 300);
+}
+
+// Eventos do Modal de Imagem (mantidos)
+document.getElementById('imageModal').addEventListener('click', function(e) {
+    if (e.target.id === 'imageModal' || e.target.classList.contains('close-btn')) {
+        closeImageModal();
+    }
+});
+document.getElementById('modalImage').addEventListener('click', function(e) {
+    e.stopPropagation();
+});
+document.getElementById('imageModal').style.display = 'none';
+document.getElementById('imageModal').classList.remove('visible');
+document.getElementById('imageModal').style.display = 'flex';
+
+
+/* FUNÇÕES DO ALERTA CUSTOMIZADO */
+function customAlert(title, message, icon) {
+    const overlay = document.getElementById('customAlertOverlay');
+    const alertDiv = overlay.querySelector('.custom-alert');
+
+    document.getElementById('alertIcon').textContent = icon;
+    document.getElementById('alertTitle').textContent = title;
+    document.getElementById('alertMessage').innerHTML = message;
+    
+    overlay.style.display = 'flex'; 
+    setTimeout(() => {
+        alertDiv.classList.add('show');
+    }, 10);
+}
+
+function hideCustomAlert() {
+    const overlay = document.getElementById('customAlertOverlay');
+    const alertDiv = overlay.querySelector('.custom-alert');
+    
+    alertDiv.classList.remove('show');
+    
+    setTimeout(() => {
+        overlay.style.display = 'none';
+    }, 200);
+}
+
+function alerta(texto, titulo = 'Notificação VOLZER', icone = 'info') {
+    customAlert(titulo, texto, icone);
+}
+
+function gerarNomeAleatorio() {
+    const nomes = ["Novo Contato VOLZER", "Pessoa Aleatória", "Curioso(a)", "Usuário Conectado"];
+    const indice = Math.floor(Math.random() * nomes.length);
+    return nomes[indice];
+}
+
+/* Função para formatar a data como separador */
+function formatDate(date) {
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    
+    if (date.toDateString() === today.toDateString()) {
+        return 'HOJE';
+    } else if (date.toDateString() === yesterday.toDateString()) {
+        return 'ONTEM';
+    } else {
+        return date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
+    }
+}
+
+/* Histórico Simulado com datas */
+function getSimulatedChatHistory(nome) {
+    const now = new Date();
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const twoDaysAgo = new Date(now);
+    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+    
+    return [
+        { type: 'date', date: twoDaysAgo },
+        { type: 'msg', content: `Olá, ${nome}! Esta é uma mensagem de teste do dia anterior.`, sent: false, time: '10:00' },
+        { type: 'msg', content: 'Certo. Entendi. O separador de data funciona.', sent: true, time: '10:02' },
+        
+        { type: 'date', date: yesterday },
+        { type: 'msg', content: 'Ontem testamos as funcionalidades básicas do chat.', sent: false, time: '17:30' },
+        { type: 'msg', content: 'Concordo. O recurso de bloqueio é importante.', sent: true, time: '17:35' },
+        
+        { type: 'date', date: now },
+        { type: 'msg', content: 'Estamos prontos para testar o bloqueio visual.', sent: false, time: '10:00' }
+    ];
+}
+
+/* Funções de Perfil */
+function updateProfileUI() {
+    const menuAvatar = document.getElementById('menuAvatar');
+    const menuUserName = document.getElementById('menuUserName');
+    const profilePhotoContainer = document.getElementById('profilePhotoContainer');
+    const profileNameInput = document.getElementById('profileNameInput');
+
+    // Atualiza o nome
+    if (menuUserName) menuUserName.textContent = userName;
+    if (profileNameInput) profileNameInput.value = userName;
+    
+    // Atualiza a foto
+    if (userPhoto) {
+        if (menuAvatar) menuAvatar.style.backgroundImage = `url('${userPhoto}')`;
+        if (profilePhotoContainer) profilePhotoContainer.style.backgroundImage = `url('${userPhoto}')`;
+    } else {
+        // Usa o gradiente se não houver foto (pode ser ajustado para um ícone)
+        if (menuAvatar) menuAvatar.style.backgroundImage = 'linear-gradient(45deg, #a100ff, #ff0080)';
+        if (profilePhotoContainer) profilePhotoContainer.style.backgroundImage = 'linear-gradient(45deg, #a100ff, #ff0080)';
+    }
+}
+
+function openProfileModal() {
+    toggleSideMenu(); // Fecha o menu lateral
+    document.getElementById('profileModal').style.display = 'flex';
+    // Garante que os campos estejam atualizados ao abrir
+    document.getElementById('profileNameInput').value = userName;
+    document.getElementById('profilePhotoContainer').style.backgroundImage = userPhoto ? `url('${userPhoto}')` : 'linear-gradient(45deg, #a100ff, #ff0080)';
+    
+    // Adiciona listener para a nova foto
+    document.getElementById('newProfilePhotoInput').onchange = function(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const newPhotoUrl = e.target.result;
+                document.getElementById('profilePhotoContainer').style.backgroundImage = `url('${newPhotoUrl}')`;
+                userPhoto = newPhotoUrl; // Salva temporariamente para o saveProfile
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+}
+
+function closeProfileModal() {
+    document.getElementById('profileModal').style.display = 'none';
+}
+
+function saveProfile() {
+    const newName = document.getElementById('profileNameInput').value.trim();
+    
+    if (newName) {
+        userName = newName;
+        localStorage.setItem('userName', userName);
+        localStorage.setItem('userPhoto', userPhoto); // Salva a URL da foto (pode ser a antiga ou a nova)
+        updateProfileUI();
+        alerta('Seu perfil foi atualizado com sucesso!', 'Perfil Salvo', 'check_circle');
+        closeProfileModal();
+    } else {
+        alerta('O nome não pode ser vazio.', 'Erro', 'error');
+    }
+}
+
+/* Funções de Ajuda */
+function openHelpCard() {
+    toggleSideMenu();
+    document.getElementById('helpCard').style.display = 'flex';
+}
+
+function closeHelpCard() {
+    document.getElementById('helpCard').style.display = 'none';
+}
+
+/* Inicialização do Perfil */
+document.addEventListener('DOMContentLoaded', updateProfileUI);
+/* FUNÇÕES DO MENU LATERAL (Ajustada, mas a lógica JS é a mesma) */
+function toggleSideMenu() {
+    const menu = document.getElementById('sideMenu');
+    const overlay = document.getElementById('menuOverlay');
+    
+    // Abre ou fecha o menu
+    menu.classList.toggle('open');
+    overlay.classList.toggle('visible');
+    
+    // Bloqueia o scroll do body quando o menu está aberto
+    document.body.style.overflow = menu.classList.contains('open') ? 'hidden' : '';
+}
+
+function confirmDeleteAccount() {
+    toggleSideMenu(); // Fecha o menu lateral
+    customAlert(
+        'APAGAR CONTA IRREVERSIVELMENTE', 
+        '**ATENÇÃO!** Apagar sua conta é uma ação **PERMANENTE**. Todos os dados, conversas e bloqueios serão excluídos. Clique OK para confirmar.', 
+        'warning'
+    );
+    // Para uma implementação real, o botão OK deveria chamar deleteAccount()
+}
+
+function logout() {
+    localStorage.clear(); // Limpa todos os dados salvos (perfil, bloqueios)
+    alerta('Sessão encerrada com sucesso! Redirecionando para o Loguin...', 'Saindo...', 'exit_to_app');
+    
+    // Simulação de redirecionamento para o arquivo Loguin.html
+    setTimeout(() => {
+        window.location.href = "index.html";
+    }, 1500);
+}
+
+/* Funções de Usuários Bloqueados */
+function openBlockedUsersModal() {
+    toggleSideMenu(); // Fecha o menu lateral
+    const modal = document.getElementById('blockedUsersModal');
+    const list = document.getElementById('blockedUserList');
+    const noUsers = document.getElementById('noBlockedUsers');
+    list.innerHTML = '';
+    
+    let blockedUsers = [];
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key.startsWith('blocked_') && localStorage.getItem(key) === 'true') {
+            const nome = key.replace('blocked_', '');
+            blockedUsers.push(nome);
+        }
+    }
+
+    if (blockedUsers.length === 0) {
+        noUsers.style.display = 'block';
+    } else {
+        noUsers.style.display = 'none';
+        blockedUsers.forEach(nome => {
+            const li = document.createElement('li');
+            li.innerHTML = `
+                <span>${nome}</span>
+                <button onclick="unblockUser('${nome}')">Desbloquear</button>
+            `;
+            list.appendChild(li);
+        });
+    }
+
+    modal.style.display = 'flex';
+}
+
+function closeBlockedUsersModal() {
+    document.getElementById('blockedUsersModal').style.display = 'none';
+}
+
+function unblockUser(nome) {
+    localStorage.removeItem(`blocked_${nome}`);
+    
+    // Se o usuário estiver no chat ativo, atualiza o status
+    if (nomeChatAtual === nome && chatAberto) {
+        chatBloqueado = false;
+        toggleBloqueio(nome, true); // Força a atualização visual (desbloqueado)
+    }
+
+    alerta(`O usuário **${nome}** foi desbloqueado.`, 'Desbloqueado', 'lock_open');
+    openBlockedUsersModal(); // Recarrega a lista
+}
+/* FIM DAS NOVAS FUNÇÕES DE BLOQUEIO */
+
+
+function iniciarChatAleatorio() {
+    if (chatAberto) return; 
+
+    const nomeAleatorio = gerarNomeAleatorio();
+    
+    const horaAtual = new Date().getHours().toString().padStart(2, '0') + ':' + new Date().getMinutes().toString().padStart(2, '0');
+    const msgInicial = 'Procurando um match...';
+    
+    conversasAtivas.unshift({
+        nome: nomeAleatorio,
+        ultimaMsg: msgInicial,
+        hora: horaAtual,
+        naoLidas: 0
+    });
+    
+    abrirChat(nomeAleatorio, msgInicial);
+    
+    setTimeout(() => {
+        if(conversasAtivas.length > 0 && conversasAtivas[0].nome === nomeAleatorio) {
+            conversasAtivas[0].ultimaMsg = 'Novo chat iniciado com ' + nomeAleatorio;
+        }
+        const chatMensagens = document.getElementById('chatMensagens');
+        if (chatMensagens) {
+             while (chatMensagens.firstChild) {
+                chatMensagens.removeChild(chatMensagens.firstChild);
+            }
+            const history = getSimulatedChatHistory(nomeAleatorio);
+            history.forEach(item => {
+                if (item.type === 'date') {
+                    const separator = document.createElement('div');
+                    separator.className = 'date-separator';
+                    separator.innerHTML = `<span>${formatDate(item.date)}</span>`;
+                    chatMensagens.appendChild(separator);
+                } else if (item.type === 'msg') {
+                    const msgClass = item.sent ? 'msg-enviada' : 'msg-recebida';
+                    const msg = document.createElement('div');
+                    msg.className = `msg ${msgClass}`;
+                    msg.innerHTML = `${item.content}<span class="msg-hora">${item.time}</span>`;
+                    chatMensagens.appendChild(msg);
+                }
+            });
+            chatMensagens.scrollTop=chatMensagens.scrollHeight;
+        }
+        renderizarListaConversas(); 
+    }, 500);
+}
+
+function renderizarListaConversas() {
+    const lista = document.getElementById('listaConversas');
+    if (!lista) return; 
+    lista.innerHTML = ''; 
+
+    conversasAtivas.forEach(c => {
+        const div = document.createElement('div');
+        div.className = 'conversa';
+        div.onclick = () => abrirChat(c.nome, c.ultimaMsg);
+
+        let naoLidasHTML = c.naoLidas > 0 ? `<div class="nao-lidas">${c.naoLidas}</div>` : '';
+
+        div.innerHTML = `
+            <div class="avatar"></div>
+            <div class="conteudo">
+                <div class="nome">${c.nome}</div>
+                <div class="mensagem">${c.ultimaMsg}</div>
+            </div>
+            <div class="info-direita">
+                <div class="hora">${c.hora}</div>
+                ${naoLidasHTML}
+            </div>
+        `;
+        lista.appendChild(div);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', renderizarListaConversas);
+
+
+/* Abrir chat fullscreen */
+function abrirChat(nome, ultimaMsg){
+    document.querySelector('header').style.display='none';
+    document.getElementById('mainContent').style.display='none';
+    document.querySelector('.fab').style.display='none';
+
+    nomeChatAtual = nome; 
+
+    // ZERA AS NOTIFICAÇÕES
+    const conversaIndex = conversasAtivas.findIndex(c => c.nome === nome);
+    if (conversaIndex !== -1) {
+        conversasAtivas[conversaIndex].naoLidas = 0;
+    }
+
+    const existingChat = document.getElementById('currentChat');
+    if(existingChat) existingChat.remove();
+    
+    const chatDiv=document.createElement('div');
+    chatDiv.className='chat-fullscreen';
+    chatDiv.id = 'currentChat';
+
+    chatDiv.innerHTML=`
+        <div class="chat-header">
+            <span class="material-icons voltar" onclick="fecharChat()">arrow_back</span>
+            <div class="avatar"></div>
+            <div class="chat-info">
+                <div class="nome">${nome}</div>
+                <div class="status" id="statusDigitando">online</div> 
+            </div>
+            <div class="icons-right">
+                <span class="material-icons" onclick="toggleDropdownChat('${nome}')">more_vert</span>
+            </div>
+            <div class="dropdown-chat" id="chatDropdown">
+                <ul></ul>
+            </div>
+        </div>
+        <div class="chat-messages" id="chatMensagens">
+            <div class="msg msg-recebida">${ultimaMsg}</div>
+        </div>
+        <div class="chat-input" id="chatInputArea">
+            <div class="input-container">
+                <input type="text" id="msgInput" placeholder="Mensagem" oninput="atualizarIcone('${nome}')">
+                
+                <input type="file" id="fileInput" accept="image/*" onchange="enviarFoto(this, '${nome}')">
+                <span class="material-icons icon-input" onclick="document.getElementById('fileInput').click()">attach_file</span>
+            </div>
+            <button class="send-btn" id="micOrSendBtn" onclick="enviarMensagem('${nome}')">
+                <span class="material-icons">send</span>
+            </button>
+        </div>
+    `;
+    document.body.appendChild(chatDiv);
+    chatAberto = true;
+    
+    const chatMensagens = document.getElementById('chatMensagens');
+    
+    if (ultimaMsg !== 'Procurando um match...') {
+        while (chatMensagens.firstChild) {
+            chatMensagens.removeChild(chatMensagens.firstChild);
+        }
+        const history = getSimulatedChatHistory(nome);
+        
+        history.forEach(item => {
+            if (item.type === 'date') {
+                const separator = document.createElement('div');
+                separator.className = 'date-separator';
+                separator.innerHTML = `<span>${formatDate(item.date)}</span>`;
+                chatMensagens.appendChild(separator);
+            } else if (item.type === 'msg') {
+                const msgClass = item.sent ? 'msg-enviada' : 'msg-recebida';
+                const msg = document.createElement('div');
+                msg.className = `msg ${msgClass}`;
+                msg.innerHTML = `${item.content}<span class="msg-hora">${item.time}</span>`;
+                chatMensagens.appendChild(msg);
+            }
+        });
+    }
+
+    const isCurrentlyBlocked = localStorage.getItem(`blocked_${nome}`) === 'true';
+    chatBloqueado = isCurrentlyBlocked;
+    if (isCurrentlyBlocked) {
+        setTimeout(() => toggleBloqueio(nome, true), 0);
+    } else {
+        document.getElementById('statusDigitando').textContent = 'online';
+    }
+    
+    chatMensagens.scrollTop=chatMensagens.scrollHeight;
+}
+
+function fecharChat(){
+    const chatDiv=document.getElementById('currentChat');
+    if(chatDiv) chatDiv.remove();
+    
+    document.querySelector('header').style.display='flex';
+    document.getElementById('mainContent').style.display='flex';
+    document.querySelector('.fab').style.display='flex';
+    chatAberto = false;
+    renderizarListaConversas();
+}
+
+function toggleDropdownChat(nome) {
+    const dropdown = document.getElementById('chatDropdown');
+    const menuItens = dropdown.querySelector('ul');
+
+    if (chatBloqueado) {
+        dropdown.classList.remove('ativo');
+        return;
+    }
+    
+    dropdown.classList.toggle('ativo');
+
+    if (dropdown.classList.contains('ativo')) {
+        menuItens.innerHTML = ''; 
+
+        const textoBloqueio = chatBloqueado ? 'Desbloquear' : 'Bloquear';
+        const iconeBloqueio = chatBloqueado ? 'lock_open' : 'block';
+        const liBloqueio = document.createElement('li');
+        liBloqueio.innerHTML = `<span class="material-icons">${iconeBloqueio}</span>${textoBloqueio}`;
+        liBloqueio.onclick = () => { toggleBloqueio(nome); };
+        menuItens.appendChild(liBloqueio);
+
+        const liDenunciar = document.createElement('li');
+        liDenunciar.innerHTML = `<span class="material-icons">report</span>Denunciar`;
+        liDenunciar.onclick = () => { denunciarChat(nome); dropdown.classList.remove('ativo'); };
+        menuItens.appendChild(liDenunciar);
+
+        const liApagar = document.createElement('li');
+        liApagar.innerHTML = `<span class="material-icons">delete</span>Apagar Conversa`;
+        liApagar.onclick = () => { apagarConversa(nome); };
+        menuItens.appendChild(liApagar);
+    }
+}
+
+function apagarConversa(nome) {
+    conversasAtivas = conversasAtivas.filter(c => c.nome !== nome);
+    localStorage.removeItem(`blocked_${nome}`);
+    
+    fecharChat(); 
+    
+    alerta(`A conversa com **${nome}** foi apagada e removida da sua lista.`, 'Conversa Excluída', 'delete_forever');
+}
+
+function toggleBloqueio(nome, fromLoad = false) {
+    if (!fromLoad) {
+        chatBloqueado = !chatBloqueado;
+        localStorage.setItem(`blocked_${nome}`, chatBloqueado);
+    }
+    
+    const statusDigitando = document.getElementById('statusDigitando');
+    const chatInputArea = document.getElementById('chatInputArea');
+    const chatMessages = document.getElementById('chatMensagens');
+    const currentChat = document.getElementById('currentChat');
+    
+    const existingBlockMsg = document.getElementById('blockMessage');
+    if (existingBlockMsg) existingBlockMsg.remove();
+    
+    const existingBlockFooter = document.getElementById('blockFooter');
+    if (existingBlockFooter) existingBlockFooter.remove();
+
+    document.getElementById('chatDropdown').classList.remove('ativo');
+
+    if (chatBloqueado) {
+        if (!fromLoad) alerta(`O usuário **${nome}** foi **BLOQUEADO** e não poderá mais enviar ou receber mensagens desta conversa.`, 'Usuário Bloqueado', 'block');
+        statusDigitando.textContent = 'Bloqueado';
+        
+        chatInputArea.style.display = 'none';
+
+        const blockMessageDiv = document.createElement('div');
+        blockMessageDiv.id = 'blockMessage';
+        blockMessageDiv.className = 'block-message-overlay';
+        blockMessageDiv.onclick = () => toggleBloqueio(nome); 
+        blockMessageDiv.innerHTML = `Você bloqueou ${nome}. Toque para desbloquear.`;
+        
+        chatMessages.prepend(blockMessageDiv);
+        
+        const blockFooter = document.createElement('div');
+        blockFooter.id = 'blockFooter';
+        blockFooter.className = 'block-footer';
+        blockFooter.innerHTML = `
+            <button onclick="toggleBloqueio('${nome}')">Desbloquear</button>
+            <button onclick="apagarConversa('${nome}')">Excluir conversa</button>
+        `;
+        currentChat.appendChild(blockFooter);
+
+    } else {
+        if (!fromLoad) alerta(`Usuário **${nome}** **DESBLOQUEADO** com sucesso! Agora vocês podem interagir novamente.`, 'Desbloqueado', 'lock_open');
+        
+        chatInputArea.style.display = 'flex';
+        
+        statusDigitando.textContent = 'online'; 
+    }
+}
+
+function denunciarChat(nome) {
+    alerta(`A denúncia contra **${nome}** foi registrada com sucesso! A VOLZER irá analisar o caso e tomará as medidas cabíveis.`, 'Denúncia Registrada', 'report');
+}
+
+/* Função para enviar foto */
+function enviarFoto(input, nome) {
+    if (chatBloqueado) {
+        alerta("Não é possível enviar fotos: O usuário está bloqueado.", 'Ação Bloqueada', 'cancel');
+        input.value = ''; 
+        return;
+    }
+
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+        const reader = new FileReader();
+
+        reader.onload = function(e) {
+            const imageUrl = e.target.result;
+            const chatMensagens = document.getElementById("chatMensagens");
+            const now = new Date();
+            const hora = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+            
+            const novaMsg = document.createElement("div");
+            novaMsg.className = "msg msg-enviada";
+            
+            // Renderiza a imagem grande e clicável
+            novaMsg.innerHTML = `
+                <div class="msg-image-container">
+                    <img src="${imageUrl}" alt="Foto enviada" onclick="openImageModal('${imageUrl}')">
+                </div>
+                <span class="msg-hora">${hora}</span>
+            `;
+            chatMensagens.appendChild(novaMsg);
+            
+            // Atualiza a lista de conversas
+            const conversaIndex = conversasAtivas.findIndex(c => c.nome === nome);
+            if (conversaIndex !== -1) {
+                conversasAtivas[conversaIndex].ultimaMsg = '🖼️ Foto';
+                conversasAtivas[conversaIndex].hora = hora;
+                const [movida] = conversasAtivas.splice(conversaIndex, 1);
+                conversasAtivas.unshift(movida);
+            }
+            
+            chatMensagens.scrollTop = chatMensagens.scrollHeight;
+
+            // Limpa o campo de arquivo para permitir novo envio
+            input.value = ''; 
+
+            // Simula a resposta do outro lado
+            simularResposta(nome, 'Que imagem legal!'); 
+        };
+
+        reader.readAsDataURL(file);
+    }
+}
+
+
+/* Função para simular digitação e resposta */
+function simularResposta(nome, textoResposta = "Recebido! :)") {
+     const conversaIndex = conversasAtivas.findIndex(c => c.nome === nome);
+     if (conversaIndex === -1) return;
+
+    const statusDigitando=document.getElementById('statusDigitando');
+
+    // 1. Mostrar "digitando..." brevemente
+    if (statusDigitando && !chatBloqueado) {
+         statusDigitando.textContent='digitando...';
+    }
+
+    // 2. Simula o tempo de digitação (800ms)
+    setTimeout(()=>{
+        if (chatBloqueado) return;
+
+        const chatMensagens=document.getElementById("chatMensagens");
+        const resp=document.createElement("div");
+        resp.className="msg msg-recebida";
+        const respHora = new Date().getHours().toString().padStart(2, '0') + ':' + new Date().getMinutes().toString().padStart(2, '0');
+        resp.innerHTML=`${textoResposta}<span class="msg-hora">${respHora}</span>`;
+        chatMensagens.appendChild(resp);
+        chatMensagens.scrollTop=chatMensagens.scrollHeight;
+
+        // 3. Atualiza a lista de conversas e notificação
+        if (conversaIndex !== -1) {
+             conversasAtivas[conversaIndex].ultimaMsg = textoResposta;
+             conversasAtivas[conversaIndex].hora = respHora;
+             
+             // Se o chat estiver FECHADO, adiciona notificação
+             if (!chatAberto) {
+                 conversasAtivas[conversaIndex].naoLidas += 1;
+                 renderizarListaConversas(); // Atualiza a lista para mostrar a notificação
+             }
+        }
+        
+        // 4. Volta o status para "online"
+        if (statusDigitando && !chatBloqueado) {
+             statusDigitando.textContent='online';
+        }
+    }, 800);
+}
+
+
+function enviarMensagem(nome){
+    if (chatBloqueado) {
+        alerta("Não é possível enviar mensagens: O usuário está bloqueado.", 'Ação Bloqueada', 'cancel');
+        return;
+    }
+    
+    const input=document.getElementById("msgInput");
+    const texto=input.value.trim();
+    if(!texto) return;
+    
+    const chatMensagens=document.getElementById("chatMensagens");
+    const now = new Date();
+    const hora = now.getHours().toString().padStart(2, '0') + ':' + new Date().getMinutes().toString().padStart(2, '0');
+
+    const novaMsg=document.createElement("div");
+    novaMsg.className="msg msg-enviada";
+    novaMsg.innerHTML=`${texto}<span class="msg-hora">${hora}</span>`;
+    chatMensagens.appendChild(novaMsg);
+    
+    const conversaIndex = conversasAtivas.findIndex(c => c.nome === nome);
+    if (conversaIndex !== -1) {
+        conversasAtivas[conversaIndex].ultimaMsg = texto;
+        conversasAtivas[conversaIndex].hora = hora;
+        // Move a conversa para o topo
+        const [movida] = conversasAtivas.splice(conversaIndex, 1);
+        conversasAtivas.unshift(movida);
+    }
+    
+    input.value="";
+    chatMensagens.scrollTop=chatMensagens.scrollHeight;
+
+    // Inicia o ciclo de resposta simulado
+    simularResposta(nome);
+}
+
+
+
+</script>
+</body>
+</html>
